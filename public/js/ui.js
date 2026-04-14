@@ -206,12 +206,8 @@ export function renderOrder(order, balance, callbacks) {
         const isSelected = btn.dataset.status === order.execution_status;
         btn.classList.toggle('selected', isSelected);
         btn.classList.remove('status-green-light', 'status-green-dark');
-        if (isSelected) {
-            if (['AGUARDANDO_RETIRADA', 'AGUARDANDO_ENTREGA'].includes(order.execution_status)) {
-                btn.classList.add('status-green-light');
-            } else if (order.execution_status === 'CONCLUIDO') {
-                btn.classList.add('status-green-dark');
-            }
+        if (isSelected && ['AGUARDANDO_RETIRADA', 'AGUARDANDO_ENTREGA'].includes(order.execution_status)) {
+            btn.classList.add('status-green-light');
         }
     });
 }
