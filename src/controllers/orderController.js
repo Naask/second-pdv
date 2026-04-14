@@ -117,6 +117,17 @@ async function handleUpdateStatus(req, res) {
     }
 }
 
+async function handleGetAuditLog(req, res) {
+    try {
+        const { orderId } = req.params;
+        const logs = orderService.getOrderAuditLog(orderId);
+        res.json(logs);
+    } catch (err) {
+        console.error('Erro em handleGetAuditLog:', err);
+        res.status(500).json({ message: err.message });
+    }
+}
+
 module.exports = {
     handleSaveOrder,
     handleGetOrderDetails,
@@ -126,4 +137,5 @@ module.exports = {
     handleScheduleTask,
     handleCancelSchedule,
     handleUpdateStatus,
+    handleGetAuditLog,
 };

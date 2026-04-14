@@ -406,6 +406,73 @@ export function resetOrderView(clearCustomer = true) {
     }
 }
 
+export function renderOperatorModal(operators, onSelect) {
+    const list = document.getElementById('operator-list');
+    list.innerHTML = '';
+    if (operators.length === 0) {
+        list.innerHTML = '<p class="operator-empty">Nenhum operador cadastrado.</p>';
+    } else {
+        operators.forEach(op => {
+            const btn = document.createElement('button');
+            btn.className = 'operator-card';
+            btn.textContent = op.name;
+            btn.addEventListener('click', () => onSelect(op.operator_id, op.name));
+            list.appendChild(btn);
+        });
+    }
+    toggleModal('operator-modal', true);
+}
+
+export function showPinModal(operatorId, operatorName, onSubmit) {
+    document.getElementById('pin-operator-name').textContent = operatorName;
+    document.getElementById('pin-error').classList.add('hidden');
+    const inputs = document.querySelectorAll('.pin-digit');
+    inputs.forEach(i => { i.value = ''; });
+
+    // Wire up auto-advance and auto-submit
+    inputs.forEach((input, idx) => {
+        input.oninput = () => {
+            input.value = input.value.replace(/\D/g, '').slice(0, 1);
+            if (input.value && idx < inputs.length - 1) {
+                inputs[idx + 1].focus();
+            }
+            if (idx === inputs.length - 1 && input.value) {
+                const pin = [...inputs].map(i => i.value).join('');
+                if (pin.length === 4) onSubmit(operatorId, pin);
+            }
+        };
+        input.onkeydown = (e) => {
+            if (e.key === 'Backspace' && !input.value && idx > 0) {
+                inputs[idx - 1].focus();
+            }
+        };
+    });
+
+    toggleModal('pin-modal', true);
+    inputs[0].focus();
+}
+
+export function showPinError() {
+    const inputs = document.querySelectorAll('.pin-digit');
+    inputs.forEach(i => { i.value = ''; });
+    document.getElementById('pin-error').classList.remove('hidden');
+    inputs[0].focus();
+}
+
+export function updateOperatorDisplay(operator) {
+    const btn = document.getElementById('operator-display-btn');
+    const logoutBtn = document.getElementById('operator-logout-btn');
+    if (operator) {
+        btn.textContent = operator.name;
+        btn.classList.add('operator-active');
+        logoutBtn.classList.remove('hidden');
+    } else {
+        btn.textContent = 'Sem Operador';
+        btn.classList.remove('operator-active');
+        logoutBtn.classList.add('hidden');
+    }
+}
+
 export function getNewCustomerFormData() {
     return {
         name: document.getElementById('new-name').value.trim(),

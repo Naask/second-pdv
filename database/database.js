@@ -141,6 +141,33 @@ function runMigrations() {
   }
 
   db.pragma('foreign_keys = ON');
+
+  // New tables added after initial schema — safe to run every startup.
+  db.prepare(`
+    CREATE TABLE IF NOT EXISTS operators (
+      operator_id TEXT PRIMARY KEY,
+      name        TEXT    NOT NULL,
+      pin_hash    TEXT    NOT NULL,
+      is_active   INTEGER NOT NULL DEFAULT 1,
+      created_at  DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+  `).run();
+
+  db.prepare(`
+    CREATE TABLE IF NOT EXISTS order_audit_log (
+      log_id        TEXT PRIMARY KEY,
+      order_id      TEXT NOT NULL,
+      operator_id   TEXT,
+      operator_name TEXT,
+      action        TEXT NOT NULL,
+      details       TEXT,
+      timestamp     DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (order_id)    REFERENCES orders    (order_id),
+      FOREIGN KEY (operator_id) REFERENCES operators (operator_id)
+    )
+  `).run();
+
+  db.prepare('CREATE INDEX IF NOT EXISTS idx_audit_order_id ON order_audit_log (order_id)').run();
 }
 
 runMigrations();

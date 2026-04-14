@@ -83,8 +83,29 @@ CREATE TABLE IF NOT EXISTS order_payments (
     FOREIGN KEY (order_id) REFERENCES orders (order_id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS operators (
+    operator_id TEXT PRIMARY KEY,
+    name        TEXT    NOT NULL,
+    pin_hash    TEXT    NOT NULL,
+    is_active   INTEGER NOT NULL DEFAULT 1,
+    created_at  DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS order_audit_log (
+    log_id        TEXT PRIMARY KEY,
+    order_id      TEXT NOT NULL,
+    operator_id   TEXT,
+    operator_name TEXT,
+    action        TEXT NOT NULL,
+    details       TEXT,
+    timestamp     DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (order_id)    REFERENCES orders    (order_id),
+    FOREIGN KEY (operator_id) REFERENCES operators (operator_id)
+);
+
 -- Índices
 CREATE INDEX IF NOT EXISTS idx_ledger_customer_id ON ledger_transactions (customer_id);
 CREATE INDEX IF NOT EXISTS idx_orders_customer_id ON orders (customer_id);
 CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON order_items (order_id);
 CREATE INDEX IF NOT EXISTS idx_customers_name ON customers (name);
+CREATE INDEX IF NOT EXISTS idx_audit_order_id ON order_audit_log (order_id);

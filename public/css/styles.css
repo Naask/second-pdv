@@ -207,11 +207,15 @@ button {
 #payment-breakdown .payment-due strong { color: var(--color-danger); font-size: 1.2em; }
 /* Substitua a regra .options-group por estas duas */
 
-/* Coloca os 4 botões de status em uma única linha */
+/* Status buttons: 4 columns + CANCELADO on its own row */
 #execution-status-options {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 0.5em;
+}
+#execution-status-options .option-button[data-status="CANCELADO"] {
+    font-size: 0.8rem;
+    padding: 0.35em 0.8em;
 }
 
 /* Mantém os botões de pagamento em uma grade de 3 colunas */
@@ -250,6 +254,22 @@ button {
 .option-button.selected.status-green-light { background-color: var(--color-warning); color: white; border-color: var(--color-warning); }
 .option-button.selected[data-status="CONCLUIDO"] { background-color: var(--color-success); color: white; border-color: var(--color-success); }
 .option-button.selected[data-status="CANCELADO"] { background-color: var(--color-danger); color: white; border-color: var(--color-danger); }
+
+/* Operator UI */
+.operator-info { gap: 0.5em; }
+.operator-active { background-color: var(--color-success) !important; color: white !important; border-color: var(--color-success) !important; }
+.operator-logout-btn { background-color: transparent; border-color: #adb5bd; color: var(--color-light-gray); font-size: 0.85rem; }
+.operator-logout-btn:hover { background-color: var(--color-danger); border-color: var(--color-danger); color: white; }
+.operator-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75em; margin: 1em 0; }
+.operator-card { padding: 1em; text-align: center; font-weight: 600; font-size: 1rem; cursor: pointer; background: var(--color-background); border: 2px solid var(--color-border); border-radius: var(--border-radius); transition: all var(--transition-speed); }
+.operator-card:hover { border-color: var(--color-primary); background: var(--color-primary); color: white; }
+.operator-empty { text-align: center; color: #6c757d; padding: 1em 0; }
+.operator-modal-footer { border-top: 1px solid var(--color-border); padding-top: 1em; text-align: center; }
+.pin-modal-content { max-width: 320px; text-align: center; }
+.pin-inputs { display: flex; justify-content: center; gap: 0.75em; margin: 1.5em 0; }
+.pin-digit { width: 56px; height: 64px; text-align: center; font-size: 1.5rem; font-weight: 700; border: 2px solid var(--color-border); border-radius: var(--border-radius); }
+.pin-digit:focus { border-color: var(--color-primary); }
+.pin-error { color: var(--color-danger); font-size: 0.9rem; margin-top: 0.5em; }
 
 /* Modais */
 .table-container {

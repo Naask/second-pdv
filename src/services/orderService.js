@@ -25,7 +25,8 @@ function getOrdersByCustomer(customerId) {
 const saveOrder = db.transaction((orderData) => {
     const {
         order_id, customer_id, execution_status, pickup_datetime, completed_at, paid_at, created_at, items, payments = [],
-        planned_wash_datetime, actual_wash_datetime, planned_iron_datetime, actual_iron_datetime
+        planned_wash_datetime, actual_wash_datetime, planned_iron_datetime, actual_iron_datetime,
+        operator_id
     } = orderData;
 
     const totalAmount = items ? items.reduce((sum, item) => sum + Math.round((item.unit_price || 0) * (item.quantity || 0)), 0) : 0;
@@ -34,7 +35,8 @@ const saveOrder = db.transaction((orderData) => {
         ledgerService.syncSaleTransactionForOrder(customer_id, order_id, totalToPayWithBalance);
     }
     const existingOrder = db.prepare('SELECT order_id FROM orders WHERE order_id = ?').get(order_id);
-    if (!existingOrder) {
+    const isNew = !existingOrder;
+    if (isNew) {
         const createSql = `INSERT INTO orders (order_id, customer_id, execution_status, payment_status, total_amount, pickup_datetime, completed_at, paid_at, planned_wash_datetime, actual_wash_datetime, planned_iron_datetime, actual_iron_datetime) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
         db.prepare(createSql).run(order_id, customer_id, execution_status, 'AGUARDANDO_PAGAMENTO', totalAmount, pickup_datetime, completed_at, paid_at, planned_wash_datetime, actual_wash_datetime, planned_iron_datetime, actual_iron_datetime);
     } else {
@@ -60,6 +62,29 @@ const saveOrder = db.transaction((orderData) => {
     let newPaymentStatus = 'AGUARDANDO_PAGAMENTO';
     if (totalPaid > 0) newPaymentStatus = totalPaid >= totalAmount ? 'PAGO' : 'PAGO_PARCIALMENTE';
     db.prepare('UPDATE orders SET payment_status = ? WHERE order_id = ?').run(newPaymentStatus, order_id);
+
+    // Audit log — always recorded, operator may be null
+    const operatorRow = operator_id
+        ? db.prepare('SELECT name FROM operators WHERE operator_id = ?').get(operator_id)
+        : null;
+    db.prepare(`
+        INSERT INTO order_audit_log (log_id, order_id, operator_id, operator_name, action, details)
+        VALUES (?, ?, ?, ?, ?, ?)
+    `).run(
+        crypto.randomUUID(),
+        order_id,
+        operator_id || null,
+        operatorRow ? operatorRow.name : null,
+        isNew ? 'CRIADO' : 'ATUALIZADO',
+        JSON.stringify({
+            execution_status,
+            payment_status: newPaymentStatus,
+            total_amount: totalAmount,
+            items_count: items ? items.length : 0,
+            payments_count: (payments || []).length,
+        })
+    );
+
     return getOrderDetails(order_id);
 });
 
@@ -123,13 +148,18 @@ function updateOrderStatus(orderId, statusType, statusValue) {
     if (info.changes === 0) throw new Error('Pedido não encontrado.');
 }
 
+function getOrderAuditLog(orderId) {
+    return db.prepare('SELECT * FROM order_audit_log WHERE order_id = ? ORDER BY timestamp DESC').all(orderId);
+}
+
 module.exports = {
     saveOrder,
     getOrderDetails,
     searchOrdersById,
     getOrdersByCustomer,
-    getOrdersForDateRange, 
+    getOrdersForDateRange,
     scheduleTask,
     cancelSchedule,
     updateOrderStatus,
+    getOrderAuditLog,
 };

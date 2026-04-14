@@ -2,14 +2,15 @@ import * as api from './api.js';
 import * as ui from './ui.js';
 
 const state = {
-    allProducts: [], // Guarda a lista de produtos com preço padrão
-    products: [],      // Lista de produtos exibida na tela (pode ter preços de cliente)
+    allProducts: [],
+    products: [],
     categories: [],
     currentCustomer: null,
     currentBalance: null,
     currentOrder: null,
     debounceTimer: null,
     isEditingCustomer: false,
+    currentOperator: null,
 };
 
 /**
@@ -271,6 +272,7 @@ function handleRemoveStagedPayment(paymentId) {
 
 async function handleSaveOrder() {
     if (!state.currentOrder) return ui.showMessage('Nenhum pedido ativo para salvar.', 'error');
+    if (!state.currentOperator) return ui.showMessage('Selecione um operador antes de salvar.', 'error');
     if (state.currentOrder.isNew) {
         state.currentOrder.order_id = generateShortId();
         delete state.currentOrder.isNew;
@@ -288,6 +290,7 @@ async function handleSaveOrder() {
     const orderPayload = {
         ...state.currentOrder,
         payments: finalPayments,
+        operator_id: state.currentOperator ? state.currentOperator.operator_id : null,
     };
     delete orderPayload.stagedPayments;
     
@@ -469,6 +472,60 @@ function handleSaveDates(event) {
     ui.toggleModal('edit-dates-modal', false);
 }
 
+async function handleOperatorDisplayClick() {
+    try {
+        const operators = await api.getOperators();
+        ui.renderOperatorModal(operators, handleOperatorSelect);
+    } catch (err) {
+        ui.showMessage(err.message, 'error');
+    }
+}
+
+function handleOperatorLogout() {
+    state.currentOperator = null;
+    ui.updateOperatorDisplay(null);
+    ui.showMessage('Operador desconectado.', 'success');
+}
+
+function handleOperatorSelect(operatorId, operatorName) {
+    ui.toggleModal('operator-modal', false);
+    ui.showPinModal(operatorId, operatorName, handlePinSubmit);
+}
+
+async function handlePinSubmit(operatorId, pin) {
+    try {
+        const operator = await api.verifyOperatorPin(operatorId, pin);
+        state.currentOperator = operator;
+        ui.toggleModal('pin-modal', false);
+        ui.updateOperatorDisplay(operator);
+        ui.showMessage(`Operador ${operator.name} conectado.`, 'success');
+    } catch (err) {
+        ui.showPinError();
+    }
+}
+
+async function handleNewOperatorSubmit(event) {
+    event.preventDefault();
+    const name = document.getElementById('new-operator-name').value.trim();
+    const pin = document.getElementById('new-operator-pin').value;
+    if (!name || !/^\d{4}$/.test(pin)) {
+        return ui.showMessage('Nome e PIN de 4 dígitos são obrigatórios.', 'error');
+    }
+    ui.showLoading(true);
+    try {
+        await api.createOperator({ name, pin });
+        ui.showMessage(`Operador "${name}" criado.`, 'success');
+        ui.toggleModal('new-operator-modal', false);
+        document.getElementById('new-operator-form').reset();
+        // Reopen operator selection with updated list
+        handleOperatorDisplayClick();
+    } catch (err) {
+        ui.showMessage(err.message, 'error');
+    } finally {
+        ui.showLoading(false);
+    }
+}
+
 async function init() {
     console.log("Inicializando PDV...");
     
@@ -568,6 +625,19 @@ async function init() {
     // Listener para o formulário do novo modal de datas
    document.getElementById('edit-dates-form').addEventListener('submit', handleSaveDates);
     document.getElementById('edit-dates-modal').querySelector('.close-button').addEventListener('click', () => ui.toggleModal('edit-dates-modal', false));
+
+    // Operator listeners
+    document.getElementById('operator-display-btn').addEventListener('click', handleOperatorDisplayClick);
+    document.getElementById('operator-logout-btn').addEventListener('click', handleOperatorLogout);
+    document.getElementById('operator-modal').querySelector('.close-button').addEventListener('click', () => ui.toggleModal('operator-modal', false));
+    document.getElementById('pin-modal').querySelector('.close-button').addEventListener('click', () => ui.toggleModal('pin-modal', false));
+    document.getElementById('new-operator-modal').querySelector('.close-button').addEventListener('click', () => ui.toggleModal('new-operator-modal', false));
+    document.getElementById('new-operator-btn').addEventListener('click', () => {
+        ui.toggleModal('operator-modal', false);
+        document.getElementById('new-operator-form').reset();
+        ui.toggleModal('new-operator-modal', true);
+    });
+    document.getElementById('new-operator-form').addEventListener('submit', handleNewOperatorSubmit);
 
 
     // Carregamento inicial de dados

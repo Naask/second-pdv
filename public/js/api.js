@@ -39,6 +39,14 @@ export const getOrderDetails = (orderId) => fetchJSON(`/orders/${orderId}`);
 export const searchOrders = (partialId) => fetchJSON(`/orders/search?id=${encodeURIComponent(partialId)}`);
 export const saveOrder = (orderData) => fetchJSON('/orders/save', { method: 'POST', body: JSON.stringify(orderData) });
 
+// --- Funções de Operador ---
+export const getOperators = () => fetchJSON('/operators');
+export const createOperator = (data) => fetchJSON('/operators', { method: 'POST', body: JSON.stringify(data) });
+export const verifyOperatorPin = (operator_id, pin) => fetchJSON('/operators/login', { method: 'POST', body: JSON.stringify({ operator_id, pin }) });
+
+// --- Auditoria de Pedido ---
+export const getOrderAuditLog = (orderId) => fetchJSON(`/orders/${orderId}/audit`);
+
 // --- Função de Barcode ---
 // A chamada para o barcode não precisa de fetchJSON, pois é uma imagem
 export const getBarcodeUrl = (text) => `${BASE_URL}/orders/barcode/${encodeURIComponent(text)}`;
