@@ -26,6 +26,7 @@ const saveOrder = db.transaction((orderData) => {
     const {
         order_id, customer_id, execution_status, pickup_datetime, completed_at, paid_at, created_at, items, payments = [],
         planned_wash_datetime, actual_wash_datetime, planned_iron_datetime, actual_iron_datetime,
+        customer_notes, internal_notes,
         operator_id
     } = orderData;
 
@@ -37,11 +38,11 @@ const saveOrder = db.transaction((orderData) => {
     const existingOrder = db.prepare('SELECT order_id FROM orders WHERE order_id = ?').get(order_id);
     const isNew = !existingOrder;
     if (isNew) {
-        const createSql = `INSERT INTO orders (order_id, customer_id, execution_status, payment_status, total_amount, pickup_datetime, completed_at, paid_at, planned_wash_datetime, actual_wash_datetime, planned_iron_datetime, actual_iron_datetime) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
-        db.prepare(createSql).run(order_id, customer_id, execution_status, 'AGUARDANDO_PAGAMENTO', totalAmount, pickup_datetime, completed_at, paid_at, planned_wash_datetime, actual_wash_datetime, planned_iron_datetime, actual_iron_datetime);
+        const createSql = `INSERT INTO orders (order_id, customer_id, execution_status, payment_status, total_amount, pickup_datetime, completed_at, paid_at, planned_wash_datetime, actual_wash_datetime, planned_iron_datetime, actual_iron_datetime, customer_notes, internal_notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+        db.prepare(createSql).run(order_id, customer_id, execution_status, 'AGUARDANDO_PAGAMENTO', totalAmount, pickup_datetime, completed_at, paid_at, planned_wash_datetime, actual_wash_datetime, planned_iron_datetime, actual_iron_datetime, customer_notes || null, internal_notes || null);
     } else {
-        const updateSql = `UPDATE orders SET customer_id = ?, execution_status = ?, total_amount = ?, pickup_datetime = ?, completed_at = ?, paid_at = ?, created_at = ?, planned_wash_datetime = ?, actual_wash_datetime = ?, planned_iron_datetime = ?, actual_iron_datetime = ? WHERE order_id = ?`;
-        db.prepare(updateSql).run(customer_id, execution_status, totalAmount, pickup_datetime, completed_at, paid_at, created_at, planned_wash_datetime, actual_wash_datetime, planned_iron_datetime, actual_iron_datetime, order_id);
+        const updateSql = `UPDATE orders SET customer_id = ?, execution_status = ?, total_amount = ?, pickup_datetime = ?, completed_at = ?, paid_at = ?, created_at = ?, planned_wash_datetime = ?, actual_wash_datetime = ?, planned_iron_datetime = ?, actual_iron_datetime = ?, customer_notes = ?, internal_notes = ? WHERE order_id = ?`;
+        db.prepare(updateSql).run(customer_id, execution_status, totalAmount, pickup_datetime, completed_at, paid_at, created_at, planned_wash_datetime, actual_wash_datetime, planned_iron_datetime, actual_iron_datetime, customer_notes || null, internal_notes || null, order_id);
     }
     db.prepare('DELETE FROM order_items WHERE order_id = ?').run(order_id);
     if (items && items.length > 0) {

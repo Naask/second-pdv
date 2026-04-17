@@ -33,7 +33,11 @@ CREATE TABLE IF NOT EXISTS orders (
     actual_wash_datetime DATETIME,
     planned_iron_datetime DATETIME,
     actual_iron_datetime DATETIME,
-    
+
+    -- Observações
+    customer_notes TEXT,
+    internal_notes TEXT,
+
     FOREIGN KEY (customer_id) REFERENCES customers (customer_id)
 );
 

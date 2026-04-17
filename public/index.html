@@ -116,6 +116,7 @@
                 <button id="print-receipt-btn" class="action-btn-secondary" disabled>📄 Imprimir</button>
                 <button id="new-order-btn" class="action-btn new">✨ Limpar</button>
                 <button id="edit-dates-btn" class="action-btn-secondary">📅 Editar Datas</button>
+                <button id="observations-btn" class="action-btn-secondary">📝 Observações</button>
             </div>
         </aside>
     </main>
@@ -227,6 +228,26 @@
                     <input type="datetime-local" id="modal-paid-at">
                 </div>
                 <button type="submit" class="button-primary">Salvar Datas</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Observations modal -->
+    <div id="observations-modal" class="modal hidden">
+        <div class="modal-content">
+            <span class="close-button">&times;</span>
+            <h2>Observações do Pedido</h2>
+            <form id="observations-form">
+                <div class="form-group">
+                    <label for="customer-notes-input">Observações do Cliente</label>
+                    <textarea id="customer-notes-input" rows="4" placeholder="Informações visíveis ao cliente..."></textarea>
+                </div>
+                <div class="form-group observations-internal-group">
+                    <label for="internal-notes-input">Observações Internas</label>
+                    <textarea id="internal-notes-input" rows="4" placeholder="Informações confidenciais, nunca compartilhadas com o cliente..."></textarea>
+                    <small class="observations-internal-warning">Informações confidenciais — nunca mostradas ao cliente.</small>
+                </div>
+                <button type="submit" class="button-primary">Salvar Observações</button>
             </form>
         </div>
     </div>

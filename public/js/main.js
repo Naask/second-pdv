@@ -495,6 +495,22 @@ function handleSaveDates(event) {
     ui.toggleModal('edit-dates-modal', false);
 }
 
+function handleObservationsClick() {
+    if (!state.currentOrder) return ui.showMessage('Nenhum pedido ativo.', 'error');
+    document.getElementById('customer-notes-input').value = state.currentOrder.customer_notes || '';
+    document.getElementById('internal-notes-input').value = state.currentOrder.internal_notes || '';
+    ui.toggleModal('observations-modal', true);
+}
+
+function handleObservationsSubmit(event) {
+    event.preventDefault();
+    if (!state.currentOrder) return;
+    state.currentOrder.customer_notes = document.getElementById('customer-notes-input').value.trim() || null;
+    state.currentOrder.internal_notes = document.getElementById('internal-notes-input').value.trim() || null;
+    ui.toggleModal('observations-modal', false);
+    ui.showMessage('Observações salvas. Clique em Salvar para persistir.', 'success');
+}
+
 function handleSlotCellToggle(key, zoneId, position, cell) {
     if (state.selectedSlotCells.has(key)) {
         state.selectedSlotCells.delete(key);
@@ -721,6 +737,11 @@ async function init() {
     // Listener para o formulário do novo modal de datas
    document.getElementById('edit-dates-form').addEventListener('submit', handleSaveDates);
     document.getElementById('edit-dates-modal').querySelector('.close-button').addEventListener('click', () => ui.toggleModal('edit-dates-modal', false));
+
+    // Listeners para Observações
+    document.getElementById('observations-btn').addEventListener('click', handleObservationsClick);
+    document.getElementById('observations-form').addEventListener('submit', handleObservationsSubmit);
+    document.getElementById('observations-modal').querySelector('.close-button').addEventListener('click', () => ui.toggleModal('observations-modal', false));
 
     // Slot listeners
     document.getElementById('add-slot-btn').addEventListener('click', async () => {

@@ -198,6 +198,14 @@ function runMigrations() {
   `).run();
 
   db.prepare('CREATE INDEX IF NOT EXISTS idx_audit_order_id ON order_audit_log (order_id)').run();
+
+  // --- Migration 4: add customer_notes and internal_notes to orders ---
+  const hasCustomerNotes = db.prepare("SELECT 1 FROM pragma_table_info('orders') WHERE name='customer_notes'").get();
+  if (!hasCustomerNotes) {
+    db.prepare('ALTER TABLE orders ADD COLUMN customer_notes TEXT').run();
+    db.prepare('ALTER TABLE orders ADD COLUMN internal_notes TEXT').run();
+    console.log('Migração 4: adicionadas colunas customer_notes e internal_notes.');
+  }
 }
 
 runMigrations();
