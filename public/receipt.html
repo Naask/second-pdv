@@ -21,11 +21,16 @@
             <section class="order-details">
                 <p><span>Pedido:</span> <span id="receipt-order-id"></span></p>
                 <p><span>Data de Entrada:</span> <span id="receipt-entry-date"></span></p>
-                <p><span>Retirar a partir de:</span> <strong><span id="receipt-pickup-date"></span></strong></p>
+                <p class="pickup-label">Retirar a partir de:</p>
+                <p class="pickup-date-large" id="receipt-pickup-date"></p>
             </section>
             <section class="customer-details">
                 <p><span>Cliente:</span> <strong><span id="receipt-customer-name"></span></strong></p>
                 <p><span>Telefone:</span> <strong><span id="receipt-customer-phone"></span></strong></p>
+            </section>
+            <section id="customer-notes-section" class="customer-notes-section" style="display:none;">
+                <p class="notes-label">Observações:</p>
+                <p id="receipt-customer-notes"></p>
             </section>
             <table class="items-table">
                 <thead>

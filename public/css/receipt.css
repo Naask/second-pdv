@@ -45,6 +45,35 @@ section p {
     justify-content: space-between;
 }
 
+.pickup-label {
+    margin-top: 6px;
+}
+
+.pickup-date-large {
+    font-size: 17px;
+    font-weight: bold;
+    text-align: center;
+    margin-top: 2px;
+    margin-bottom: 4px;
+    letter-spacing: 0.3px;
+}
+
+.customer-notes-section {
+    border-top: 1px dashed #000;
+    padding-top: 8px;
+    margin-top: 4px;
+}
+
+.notes-label {
+    font-weight: bold;
+    margin-bottom: 3px;
+}
+
+#receipt-customer-notes {
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
 .items-table {
     width: 100%;
     border-collapse: collapse;
