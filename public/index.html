@@ -19,6 +19,10 @@
             </div>
         </div>
         
+        <div class="header-group">
+            <a href="/armazenagem" class="header-nav-link">Armazenagem</a>
+        </div>
+
         <div class="header-group operator-info">
             <button id="operator-display-btn" class="header-btn operator-btn">Sem Operador</button>
             <button id="operator-logout-btn" class="header-btn operator-logout-btn hidden">Sair</button>
@@ -74,6 +78,12 @@
                 <input type="datetime-local" id="pickup-datetime-input">
             </div>
             
+            <h4>Locais de Armazenagem</h4>
+            <div id="slots-section">
+                <ul id="slots-list" class="slots-list"></ul>
+                <button id="add-slot-btn" class="action-btn-secondary" disabled>+ Registrar Locais</button>
+            </div>
+
             <h4>Status do Serviço</h4>
             <div id="execution-status-options" class="options-group">
                 <button class="option-button" data-status="EM_EXECUCAO">EM EXECUÇÃO</button>
@@ -218,6 +228,25 @@
                 </div>
                 <button type="submit" class="button-primary">Salvar Datas</button>
             </form>
+        </div>
+    </div>
+
+    <!-- Add slot modal -->
+    <div id="add-slot-modal" class="modal hidden">
+        <div class="modal-content large">
+            <span class="close-button">&times;</span>
+            <h2>Registrar Locais de Armazenagem</h2>
+            <div id="slot-selector-container" class="slot-selector-container"></div>
+            <div class="slot-selector-footer">
+                <div class="form-group">
+                    <label for="slot-description-input">Descrição (opcional — aplicada a todos os selecionados)</label>
+                    <input type="text" id="slot-description-input" placeholder="ex: camisas, calças...">
+                </div>
+                <div class="slot-selector-actions">
+                    <button id="confirm-slots-btn" class="button-primary" disabled>Adicionar (0 selecionado)</button>
+                    <span class="slot-selection-hint">Clique nas posições livres para selecionar</span>
+                </div>
+            </div>
         </div>
     </div>
 

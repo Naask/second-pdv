@@ -11,6 +11,9 @@ const state = {
     debounceTimer: null,
     isEditingCustomer: false,
     currentOperator: null,
+    currentSlots: [],
+    zones: [],
+    selectedSlotCells: new Map(),
 };
 
 /**
@@ -37,10 +40,13 @@ function resetApplication() {
     state.currentCustomer = null;
     state.currentOrder = null;
     state.currentBalance = null;
+    state.currentSlots = [];
     state.isEditingCustomer = false;
-    state.products = [...state.allProducts]; // Restaura a lista de produtos padrão
+    state.products = [...state.allProducts];
     ui.renderProducts(state.products, handleAddProductToOrder);
     ui.resetOrderView(true);
+    ui.renderSlots([], null, () => {}, () => {});
+    document.getElementById('add-slot-btn').disabled = true;
 }
 
 /**
@@ -57,19 +63,27 @@ function recalculateOrderTotals() {
     renderCurrentOrder();
 }
 
+async function refreshSlots() {
+    if (!state.currentOrder || state.currentOrder.isNew) return;
+    try {
+        state.currentSlots = await api.getOrderSlots(state.currentOrder.order_id);
+        ui.renderSlots(state.currentSlots, state.currentOrder.order_id, handleCollectSlot, handleUncollectSlot, handleRemoveSlot);
+    } catch (err) {
+        ui.showMessage('Erro ao carregar slots: ' + err.message, 'error');
+    }
+}
+
 async function loadOrder(orderId) {
     if (!orderId) return;
     ui.showLoading(true);
     try {
         const foundOrder = await api.getOrderDetails(orderId);
         if (!foundOrder) throw new Error('Pedido não encontrado.');
-        
-        // Antes de carregar o pedido, seleciona o cliente para carregar seus preços
         await selectCustomer(foundOrder.customer_id);
-
         state.currentOrder = { ...foundOrder, stagedPayments: [] };
-        
+        state.currentSlots = await api.getOrderSlots(orderId);
         renderCurrentOrder();
+        ui.renderSlots(state.currentSlots, orderId, handleCollectSlot, handleUncollectSlot, handleRemoveSlot);
         ui.showMessage('Pedido carregado com sucesso!', 'success');
     } catch (error) {
         ui.showMessage(error.message, 'error');
@@ -198,6 +212,15 @@ function handleStatusChange(type, newStatus) {
     if (!state.currentOrder) return;
 
     if (type === 'execution') {
+        const activeSlots = state.currentSlots.filter(s => ['ATIVO', 'COLETADO'].includes(s.status));
+        if (['AGUARDANDO_RETIRADA', 'AGUARDANDO_ENTREGA'].includes(newStatus) && activeSlots.length === 0) {
+            return ui.showMessage('Registre ao menos um slot de armazenagem antes de marcar o pedido como pronto.', 'error');
+        }
+        if (newStatus === 'CONCLUIDO') {
+            if (activeSlots.length === 0) return ui.showMessage('Registre ao menos um slot de armazenagem antes de concluir.', 'error');
+            const uncollected = state.currentSlots.filter(s => s.status === 'ATIVO');
+            if (uncollected.length > 0) return ui.showMessage('Colete todos os slots antes de concluir o pedido.', 'error');
+        }
         state.currentOrder.execution_status = newStatus;
         if (newStatus === 'CONCLUIDO' && !state.currentOrder.completed_at) {
             state.currentOrder.completed_at = ui.getISODateString();
@@ -472,6 +495,79 @@ function handleSaveDates(event) {
     ui.toggleModal('edit-dates-modal', false);
 }
 
+function handleSlotCellToggle(key, zoneId, position, cell) {
+    if (state.selectedSlotCells.has(key)) {
+        state.selectedSlotCells.delete(key);
+        cell.className = 'slot-selector-cell sel-free';
+        cell.title = 'Livre — clique para selecionar';
+    } else {
+        state.selectedSlotCells.set(key, { zone_id: zoneId, position });
+        cell.className = 'slot-selector-cell sel-selected';
+        cell.title = 'Selecionado — clique para desmarcar';
+    }
+    const count = state.selectedSlotCells.size;
+    const btn = document.getElementById('confirm-slots-btn');
+    btn.disabled = count === 0;
+    btn.textContent = 'Adicionar (' + count + ' selecionado' + (count !== 1 ? 's' : '') + ')';
+}
+
+async function handleConfirmSlots() {
+    if (!state.currentOrder || state.selectedSlotCells.size === 0) return;
+    const description = document.getElementById('slot-description-input').value.trim();
+    const slots = [...state.selectedSlotCells.values()].map(s => ({ ...s, description }));
+    ui.showLoading(true);
+    try {
+        state.currentSlots = await api.addOrderSlotsBulk(state.currentOrder.order_id, slots);
+        ui.renderSlots(state.currentSlots, state.currentOrder.order_id, handleCollectSlot, handleUncollectSlot, handleRemoveSlot);
+        ui.toggleModal('add-slot-modal', false);
+        state.selectedSlotCells.clear();
+        ui.showMessage(slots.length + ' local(is) adicionado(s).', 'success');
+    } catch (err) {
+        ui.showMessage(err.message, 'error');
+    } finally {
+        ui.showLoading(false);
+    }
+}
+
+async function handleCollectSlot(slotId) {
+    if (!state.currentOrder) return;
+    ui.showLoading(true);
+    try {
+        state.currentSlots = await api.collectOrderSlot(state.currentOrder.order_id, slotId);
+        ui.renderSlots(state.currentSlots, state.currentOrder.order_id, handleCollectSlot, handleUncollectSlot, handleRemoveSlot);
+    } catch (err) {
+        ui.showMessage(err.message, 'error');
+    } finally {
+        ui.showLoading(false);
+    }
+}
+
+async function handleUncollectSlot(slotId) {
+    if (!state.currentOrder) return;
+    ui.showLoading(true);
+    try {
+        state.currentSlots = await api.uncollectOrderSlot(state.currentOrder.order_id, slotId);
+        ui.renderSlots(state.currentSlots, state.currentOrder.order_id, handleCollectSlot, handleUncollectSlot, handleRemoveSlot);
+    } catch (err) {
+        ui.showMessage(err.message, 'error');
+    } finally {
+        ui.showLoading(false);
+    }
+}
+
+async function handleRemoveSlot(slotId) {
+    if (!state.currentOrder) return;
+    ui.showLoading(true);
+    try {
+        state.currentSlots = await api.removeOrderSlot(state.currentOrder.order_id, slotId);
+        ui.renderSlots(state.currentSlots, state.currentOrder.order_id, handleCollectSlot, handleUncollectSlot, handleRemoveSlot);
+    } catch (err) {
+        ui.showMessage(err.message, 'error');
+    } finally {
+        ui.showLoading(false);
+    }
+}
+
 async function handleOperatorDisplayClick() {
     try {
         const operators = await api.getOperators();
@@ -626,6 +722,29 @@ async function init() {
    document.getElementById('edit-dates-form').addEventListener('submit', handleSaveDates);
     document.getElementById('edit-dates-modal').querySelector('.close-button').addEventListener('click', () => ui.toggleModal('edit-dates-modal', false));
 
+    // Slot listeners
+    document.getElementById('add-slot-btn').addEventListener('click', async () => {
+        if (!state.currentOrder || state.currentOrder.isNew) return ui.showMessage('Salve o pedido antes de adicionar locais.', 'error');
+        state.selectedSlotCells.clear();
+        document.getElementById('slot-description-input').value = '';
+        const btn = document.getElementById('confirm-slots-btn');
+        btn.disabled = true;
+        btn.textContent = 'Adicionar (0 selecionado)';
+        document.getElementById('slot-selector-container').innerHTML = '<p style="text-align:center;color:#6c757d;padding:1.5em;">Carregando...</p>';
+        ui.toggleModal('add-slot-modal', true);
+        try {
+            const occupation = await api.getOccupation();
+            ui.renderSlotSelector(occupation, state.selectedSlotCells, handleSlotCellToggle);
+        } catch (err) {
+            ui.showMessage(err.message, 'error');
+        }
+    });
+    document.getElementById('confirm-slots-btn').addEventListener('click', handleConfirmSlots);
+    document.getElementById('add-slot-modal').querySelector('.close-button').addEventListener('click', () => {
+        ui.toggleModal('add-slot-modal', false);
+        state.selectedSlotCells.clear();
+    });
+
     // Operator listeners
     document.getElementById('operator-display-btn').addEventListener('click', handleOperatorDisplayClick);
     document.getElementById('operator-logout-btn').addEventListener('click', handleOperatorLogout);
@@ -649,7 +768,6 @@ async function init() {
         state.categories = initialData.categories;
         ui.renderCategories(state.categories, (category) => {
             document.getElementById('product-search-input').value = '';
-            const sourceList = state.currentCustomer ? state.products : state.allProducts;
             if (category === 'TODAS') {
                 ui.renderProducts(state.products, handleAddProductToOrder);
             } else {
@@ -662,6 +780,13 @@ async function init() {
         ui.showMessage(error.message, 'error');
     } finally {
         ui.showLoading(false);
+    }
+
+    // Load zones separately — failure must not block product loading
+    try {
+        state.zones = await api.getZones();
+    } catch (e) {
+        console.warn('Não foi possível carregar locais de armazenagem:', e.message);
     }
     
     resetApplication();

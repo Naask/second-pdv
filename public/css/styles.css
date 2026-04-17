@@ -255,6 +255,34 @@ button {
 .option-button.selected[data-status="CONCLUIDO"] { background-color: var(--color-success); color: white; border-color: var(--color-success); }
 .option-button.selected[data-status="CANCELADO"] { background-color: var(--color-danger); color: white; border-color: var(--color-danger); }
 
+/* Slot section */
+.slots-list { list-style: none; display: flex; flex-direction: column; gap: 0.4em; margin-bottom: 0.5em; min-height: 1em; }
+.slots-empty { font-size: 0.8rem; color: #6c757d; }
+.slot-item { display: flex; align-items: center; gap: 0.5em; font-size: 0.85rem; padding: 0.35em 0.6em; border-radius: var(--border-radius); border: 1px solid var(--color-border); background: var(--color-background); flex-wrap: wrap; }
+.slot-address { font-weight: 700; font-size: 0.9rem; }
+.slot-desc { color: #6c757d; flex: 1; }
+.slot-status-badge { font-size: 0.7rem; font-weight: 700; padding: 0.1em 0.45em; border-radius: 10px; margin-left: auto; }
+.slot-badge-ativo { background: #cce5ff; color: #004085; }
+.slot-badge-coletado { background: #d1ecf1; color: #0c5460; }
+.slot-badge-liberado { background: #d4edda; color: #155724; }
+.slot-collect-btn { font-size: 0.75rem; padding: 0.2em 0.6em; border: 1px solid var(--color-success); background: none; color: var(--color-success); border-radius: var(--border-radius); cursor: pointer; }
+.slot-collect-btn:hover { background: var(--color-success); color: white; }
+.slot-uncollect-btn { font-size: 0.85rem; padding: 0.1em 0.4em; border: 1px solid #6c757d; background: none; color: #6c757d; border-radius: var(--border-radius); cursor: pointer; }
+.slot-uncollect-btn:hover { background: #6c757d; color: white; }
+.slot-remove-btn { background: none; border: none; color: var(--color-danger); font-size: 1.1rem; cursor: pointer; padding: 0 0.2em; line-height: 1; }
+.header-nav-link {
+    color: var(--color-light-gray);
+    font-size: 0.9rem;
+    text-decoration: none;
+    font-weight: 600;
+    padding: 0.45em 0.9em;
+    border: 1px solid #6c757d;
+    border-radius: var(--border-radius);
+    transition: all var(--transition-speed);
+    white-space: nowrap;
+}
+.header-nav-link:hover { border-color: var(--color-light-gray); background-color: rgba(255,255,255,0.08); }
+
 /* Operator UI */
 .operator-info { gap: 0.5em; }
 .operator-active { background-color: var(--color-success) !important; color: white !important; border-color: var(--color-success) !important; }
@@ -287,3 +315,52 @@ button {
 .modal:not(.hidden) .modal-content { transform: translateY(0); }
 .modal-content.large { max-width: 1000px; }
 .hidden { display: none !important; }
+
+/* Slot selector inside add-slot modal */
+.slot-selector-container {
+    max-height: 52vh;
+    overflow-y: auto;
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius);
+    padding: 0.75em;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25em;
+}
+.slot-selector-zone-header {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--color-dark-blue);
+    margin-bottom: 0.5em;
+}
+.slot-selector-stats { font-weight: 400; color: #6c757d; }
+.slot-selector-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+    gap: 0.35em;
+}
+.slot-selector-cell {
+    border-radius: var(--border-radius);
+    padding: 0.4em 0.3em;
+    text-align: center;
+    font-size: 0.75rem;
+    border: 1px solid transparent;
+    min-height: 44px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.15em;
+    transition: all var(--transition-speed);
+}
+.slot-selector-cell .pos-num { font-weight: 700; }
+.slot-selector-cell .pos-order { font-size: 0.65rem; opacity: 0.8; }
+.sel-free { background: #d4edda; border-color: #c3e6cb; color: #155724; cursor: pointer; }
+.sel-free:hover { background: #b8dfc7; border-color: #5cb85c; box-shadow: 0 0 0 2px rgba(40,167,69,0.3); }
+.sel-selected { background: var(--color-primary); border-color: var(--color-primary-hover); color: white; cursor: pointer; }
+.sel-selected:hover { background: var(--color-primary-hover); }
+.sel-occupied { background: #fff3cd; border-color: #ffc107; color: #856404; cursor: default; opacity: 0.75; }
+.sel-collected { background: #d1ecf1; border-color: #bee5eb; color: #0c5460; cursor: default; opacity: 0.75; }
+.slot-selector-footer { margin-top: 1em; display: flex; flex-direction: column; gap: 0.75em; }
+.slot-selector-actions { display: flex; align-items: center; gap: 1em; }
+.slot-selection-hint { font-size: 0.8rem; color: #6c757d; }

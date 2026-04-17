@@ -9,6 +9,7 @@ const productRoutes = require('./src/routes/productRoutes');
 const orderRoutes = require('./src/routes/orderRoutes');
 const planningRoutes = require('./src/routes/planningRoutes');
 const operatorRoutes = require('./src/routes/operatorRoutes');
+const zoneRoutes = require('./src/routes/zoneRoutes');
 
 require('./database/database');
 
@@ -31,6 +32,7 @@ app.use('/api/v1/products', productRoutes);
 app.use('/api/v1/orders', orderRoutes);
 app.use('/api/v1/planning', planningRoutes);
 app.use('/api/v1/operators', operatorRoutes);
+app.use('/api/v1/zones', zoneRoutes);
 
 app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
@@ -38,6 +40,10 @@ app.get('/', (req, res) => {
 
 app.get('/planning', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'planning.html'));
+});
+
+app.get('/armazenagem', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'armazenagem.html'));
 });
 
 app.use((req, res) => {

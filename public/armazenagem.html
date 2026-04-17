@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Armazenagem — PDV Lavanderia</title>
+    <link rel="stylesheet" href="css/armazenagem.css">
+</head>
+<body>
+    <header>
+        <h1>Armazenagem</h1>
+        <a href="/">← Voltar ao PDV</a>
+    </header>
+
+    <div class="page-layout">
+        <!-- Left: Local management -->
+        <aside>
+            <div class="card">
+                <h2>Novo Local</h2>
+                <form class="zone-form" id="zone-form">
+                    <div class="form-group">
+                        <label for="zone-name">Nome</label>
+                        <input type="text" id="zone-name" placeholder="ex: Cabideiro 1, Prateleira A" required>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="zone-short-id">ID Curto</label>
+                            <input type="text" id="zone-short-id" placeholder="ex: C1, P2" maxlength="5" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="zone-type">Tipo</label>
+                            <select id="zone-type" required>
+                                <option value="">Selecione...</option>
+                                <option value="CABIDEIRO">Cabideiro</option>
+                                <option value="PRATELEIRA">Prateleira</option>
+                                <option value="ESPECIAL">Especial</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="zone-capacity">Capacidade (nº de posições)</label>
+                        <input type="number" id="zone-capacity" placeholder="ex: 20" min="1" max="500" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Adicionar Local</button>
+                </form>
+
+                <h2 style="margin-top:1.5em;">Locais Cadastrados</h2>
+                <div class="zone-list" id="zone-list">
+                    <p class="empty-state">Nenhum local cadastrado.</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Right: Occupation panel -->
+        <main>
+            <div class="occupation-header">
+                <h2>Painel de Ocupação</h2>
+                <button class="btn btn-secondary" id="refresh-btn">↻ Atualizar</button>
+            </div>
+            <div class="zone-cards" id="zone-cards">
+                <p class="empty-state">Nenhum local cadastrado.</p>
+            </div>
+        </main>
+    </div>
+
+    <div id="msg-container"></div>
+
+    <script type="module" src="js/armazenagem.js"></script>
+</body>
+</html>

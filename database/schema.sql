@@ -83,6 +83,32 @@ CREATE TABLE IF NOT EXISTS order_payments (
     FOREIGN KEY (order_id) REFERENCES orders (order_id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS zones (
+    zone_id    TEXT    PRIMARY KEY,
+    short_id   TEXT    NOT NULL UNIQUE,
+    name       TEXT    NOT NULL,
+    type       TEXT    NOT NULL CHECK(type IN ('CABIDEIRO','PRATELEIRA','ESPECIAL')),
+    capacity   INTEGER NOT NULL CHECK(capacity > 0),
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS order_slots (
+    slot_id      TEXT    PRIMARY KEY,
+    order_id     TEXT    NOT NULL,
+    zone_id      TEXT    NOT NULL,
+    position     TEXT    NOT NULL,
+    description  TEXT,
+    status       TEXT    NOT NULL DEFAULT 'ATIVO' CHECK(status IN ('ATIVO','COLETADO','LIBERADO')),
+    collected_at DATETIME,
+    released_at  DATETIME,
+    created_at   DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (order_id) REFERENCES orders(order_id),
+    FOREIGN KEY (zone_id)  REFERENCES zones(zone_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_slots_order_id    ON order_slots(order_id);
+CREATE INDEX IF NOT EXISTS idx_slots_zone_status ON order_slots(zone_id, position, status);
+
 CREATE TABLE IF NOT EXISTS operators (
     operator_id TEXT PRIMARY KEY,
     name        TEXT    NOT NULL,

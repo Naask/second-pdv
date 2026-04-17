@@ -63,6 +63,20 @@ const saveOrder = db.transaction((orderData) => {
     if (totalPaid > 0) newPaymentStatus = totalPaid >= totalAmount ? 'PAGO' : 'PAGO_PARCIALMENTE';
     db.prepare('UPDATE orders SET payment_status = ? WHERE order_id = ?').run(newPaymentStatus, order_id);
 
+    // Slot business rules
+    if (['AGUARDANDO_RETIRADA', 'AGUARDANDO_ENTREGA'].includes(execution_status)) {
+        const cnt = db.prepare(`SELECT COUNT(*) as c FROM order_slots WHERE order_id = ? AND status IN ('ATIVO','COLETADO')`).get(order_id).c;
+        if (cnt === 0) throw new Error('Registre ao menos um slot de armazenagem antes de marcar o pedido como pronto.');
+    }
+    if (execution_status === 'CONCLUIDO') {
+        const total = db.prepare(`SELECT COUNT(*) as c FROM order_slots WHERE order_id = ? AND status IN ('ATIVO','COLETADO')`).get(order_id).c;
+        if (total === 0) throw new Error('Registre ao menos um slot de armazenagem antes de concluir o pedido.');
+        const uncollected = db.prepare(`SELECT COUNT(*) as c FROM order_slots WHERE order_id = ? AND status = 'ATIVO'`).get(order_id).c;
+        if (uncollected > 0) throw new Error('Colete todos os slots antes de concluir o pedido.');
+        db.prepare(`UPDATE order_slots SET status = 'LIBERADO', released_at = ? WHERE order_id = ? AND status = 'COLETADO'`)
+          .run(new Date().toISOString(), order_id);
+    }
+
     // Audit log — always recorded, operator may be null
     const operatorRow = operator_id
         ? db.prepare('SELECT name FROM operators WHERE operator_id = ?').get(operator_id)

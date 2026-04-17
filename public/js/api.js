@@ -39,6 +39,19 @@ export const getOrderDetails = (orderId) => fetchJSON(`/orders/${orderId}`);
 export const searchOrders = (partialId) => fetchJSON(`/orders/search?id=${encodeURIComponent(partialId)}`);
 export const saveOrder = (orderData) => fetchJSON('/orders/save', { method: 'POST', body: JSON.stringify(orderData) });
 
+// --- Funções de Zonas e Slots ---
+export const getZones = () => fetchJSON('/zones');
+export const getOccupation = () => fetchJSON('/zones/occupation');
+export const createZone = (data) => fetchJSON('/zones', { method: 'POST', body: JSON.stringify(data) });
+export const deleteZone = (zoneId) => fetchJSON(`/zones/${zoneId}`, { method: 'DELETE' });
+
+export const getOrderSlots = (orderId) => fetchJSON(`/orders/${orderId}/slots`);
+export const addOrderSlot = (orderId, data) => fetchJSON(`/orders/${orderId}/slots`, { method: 'POST', body: JSON.stringify(data) });
+export const removeOrderSlot = (orderId, slotId) => fetchJSON(`/orders/${orderId}/slots/${slotId}`, { method: 'DELETE' });
+export const collectOrderSlot = (orderId, slotId) => fetchJSON(`/orders/${orderId}/slots/${slotId}/collect`, { method: 'PATCH' });
+export const uncollectOrderSlot = (orderId, slotId) => fetchJSON(`/orders/${orderId}/slots/${slotId}/uncollect`, { method: 'PATCH' });
+export const addOrderSlotsBulk = (orderId, slots) => fetchJSON(`/orders/${orderId}/slots/bulk`, { method: 'POST', body: JSON.stringify({ slots }) });
+
 // --- Funções de Operador ---
 export const getOperators = () => fetchJSON('/operators');
 export const createOperator = (data) => fetchJSON('/operators', { method: 'POST', body: JSON.stringify(data) });

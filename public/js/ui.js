@@ -190,6 +190,8 @@ export function renderOrder(order, balance, callbacks) {
     // Habilita ou desabilita botões com base no estado do pedido
     elements.printReceiptBtn.disabled = !!order.isNew;
     elements.editDatesBtn.disabled = !!order.isNew;
+    const addSlotBtn = document.getElementById('add-slot-btn');
+    if (addSlotBtn) addSlotBtn.disabled = !!order.isNew;
     
     // Renderiza as diferentes partes da UI do pedido
     renderOrderItems(order.items, callbacks.onRemoveItem, callbacks.onQuantityChange);
@@ -397,6 +399,9 @@ export function resetOrderView(clearCustomer = true) {
     renderPaymentDetails(null, { totalBalance: 0 });
     renderStagedPayments([], () => {});
     document.getElementById('pickup-datetime-input').value = '';
+    document.getElementById('add-slot-btn').disabled = true;
+    const slotsList = document.getElementById('slots-list');
+    if (slotsList) slotsList.innerHTML = '';
     elements.executionStatusOptions.querySelectorAll('.option-button').forEach(btn => btn.classList.remove('selected', 'status-green-light', 'status-green-dark'));
     
     if (clearCustomer) {
@@ -404,6 +409,78 @@ export function resetOrderView(clearCustomer = true) {
         elements.customerSearchInput.value = '';
         clearCustomerSuggestions();
     }
+}
+
+export function renderSlots(slots, orderId, onCollect, onUncollect, onRemove) {
+    const list = document.getElementById('slots-list');
+    const addBtn = document.getElementById('add-slot-btn');
+    list.innerHTML = '';
+
+    if (!slots || slots.length === 0) {
+        list.innerHTML = '<li class="slots-empty">Nenhum local registrado.</li>';
+        if (addBtn) addBtn.disabled = false;
+        return;
+    }
+
+    slots.forEach(slot => {
+        const li = document.createElement('li');
+        li.className = `slot-item slot-${slot.status.toLowerCase()}`;
+        const address = `${slot.zone_short_id}-${slot.position}`;
+        li.innerHTML = `
+            <span class="slot-address">${address}</span>
+            ${slot.description ? `<span class="slot-desc">${slot.description}</span>` : ''}
+        `;
+        if (slot.status === 'ATIVO') {
+            const collectBtn = document.createElement('button');
+            collectBtn.className = 'slot-collect-btn';
+            collectBtn.title = 'Marcar como coletado';
+            collectBtn.textContent = '✓ Coletar';
+            collectBtn.addEventListener('click', () => onCollect(slot.slot_id));
+            li.appendChild(collectBtn);
+            const removeBtn = document.createElement('button');
+            removeBtn.className = 'slot-remove-btn';
+            removeBtn.title = 'Remover local';
+            removeBtn.textContent = '×';
+            removeBtn.addEventListener('click', () => onRemove(slot.slot_id));
+            li.appendChild(removeBtn);
+        } else if (slot.status === 'COLETADO') {
+            const badge = document.createElement('span');
+            badge.className = 'slot-status-badge slot-badge-coletado';
+            badge.textContent = '✓ Coletado';
+            li.appendChild(badge);
+            const uncollectBtn = document.createElement('button');
+            uncollectBtn.className = 'slot-uncollect-btn';
+            uncollectBtn.title = 'Desfazer coleta';
+            uncollectBtn.textContent = '↩';
+            uncollectBtn.addEventListener('click', () => onUncollect(slot.slot_id));
+            li.appendChild(uncollectBtn);
+            const removeBtn = document.createElement('button');
+            removeBtn.className = 'slot-remove-btn';
+            removeBtn.title = 'Remover local';
+            removeBtn.textContent = '×';
+            removeBtn.addEventListener('click', () => onRemove(slot.slot_id));
+            li.appendChild(removeBtn);
+        } else {
+            const badge = document.createElement('span');
+            badge.className = 'slot-status-badge slot-badge-liberado';
+            badge.textContent = '✓ Liberado';
+            li.appendChild(badge);
+        }
+        list.appendChild(li);
+    });
+    if (addBtn) addBtn.disabled = false;
+}
+
+export function populateZoneSelect(zones) {
+    const select = document.getElementById('slot-zone-select');
+    select.innerHTML = '<option value="">Selecione a zona...</option>';
+    zones.forEach(z => {
+        const opt = document.createElement('option');
+        opt.value = z.zone_id;
+        opt.textContent = `${z.short_id} — ${z.name}`;
+        opt.dataset.capacity = z.capacity;
+        select.appendChild(opt);
+    });
 }
 
 export function renderOperatorModal(operators, onSelect) {
@@ -480,4 +557,51 @@ export function getNewCustomerFormData() {
         email: document.getElementById('new-email').value.trim(),
         address: document.getElementById('new-address') ? document.getElementById('new-address').value.trim() : '',
     };
+}
+
+export function renderSlotSelector(occupation, selectedMap, onToggle) {
+    const container = document.getElementById('slot-selector-container');
+    if (!occupation || occupation.length === 0) {
+        container.innerHTML = '<p style="text-align:center;color:#6c757d;padding:2em;">Nenhum local cadastrado. Acesse a página de Armazenagem para criar locais.</p>';
+        return;
+    }
+    container.innerHTML = '';
+    occupation.forEach(zone => {
+        const section = document.createElement('div');
+        section.className = 'slot-selector-zone';
+        const header = document.createElement('div');
+        header.className = 'slot-selector-zone-header';
+        header.innerHTML = `${zone.short_id} — ${zone.name} <span class="slot-selector-stats">${zone.free_count} livre(s)</span>`;
+        section.appendChild(header);
+        const grid = document.createElement('div');
+        grid.className = 'slot-selector-grid';
+        zone.positions.forEach(({ position, slot }) => {
+            const key = zone.zone_id + ':' + position;
+            const isFree = !slot;
+            const isSelected = selectedMap.has(key);
+            const cell = document.createElement('div');
+            if (isFree) {
+                cell.className = 'slot-selector-cell ' + (isSelected ? 'sel-selected' : 'sel-free');
+                cell.title = isSelected ? 'Selecionado — clique para desmarcar' : 'Livre — clique para selecionar';
+                cell.addEventListener('click', () => onToggle(key, zone.zone_id, position, cell));
+            } else {
+                const isCollected = slot.status === 'COLETADO';
+                cell.className = 'slot-selector-cell ' + (isCollected ? 'sel-collected' : 'sel-occupied');
+                cell.title = (isCollected ? 'Coletado' : 'Ocupado') + ' — Pedido #' + slot.order_id + ' (' + slot.customer_name + ')';
+            }
+            const num = document.createElement('span');
+            num.className = 'pos-num';
+            num.textContent = zone.short_id + '-' + position;
+            cell.appendChild(num);
+            if (slot) {
+                const ord = document.createElement('span');
+                ord.className = 'pos-order';
+                ord.textContent = '#' + slot.order_id;
+                cell.appendChild(ord);
+            }
+            grid.appendChild(cell);
+        });
+        section.appendChild(grid);
+        container.appendChild(section);
+    });
 }
