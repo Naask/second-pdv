@@ -81,3 +81,15 @@ main { padding: 1rem; }
 .order-card:hover .cancel-schedule-btn { opacity: 1; }
 main.values-hidden .financial-info { display: none; }
 .time-input { font-size: 0.9rem; padding: 2px; border: 1px solid #007bff; border-radius: 4px; width: 70px; }
+
+/* --- TOOLTIP DE DETALHES DO PEDIDO --- */
+.order-tooltip { position: fixed; z-index: 1000; background: white; border-radius: 8px; padding: 0.75rem; box-shadow: 0 4px 16px rgba(0,0,0,0.2); width: 300px; pointer-events: none; font-size: 0.85rem; border-top: 3px solid #563d7c; }
+.order-tooltip .tooltip-header { display: flex; flex-direction: column; margin-bottom: 0.5rem; padding-bottom: 0.4rem; border-bottom: 1px solid #e9ecef; gap: 0.1rem; }
+.order-tooltip .tooltip-customer { font-weight: bold; color: #343a40; font-size: 1rem; }
+.order-tooltip .tooltip-order-id { font-size: 0.78rem; color: #6c757d; }
+.order-tooltip .tooltip-items { list-style: none; margin: 0 0 0.25rem; padding: 0; }
+.order-tooltip .tooltip-items li { display: flex; align-items: baseline; gap: 0.4rem; padding: 0.22rem 0; border-bottom: 1px solid #f4f4f4; }
+.order-tooltip .tooltip-item-name { flex: 1; color: #343a40; }
+.order-tooltip .tooltip-item-qty { color: #6c757d; white-space: nowrap; font-size: 0.8rem; }
+.order-tooltip .tooltip-item-price { font-weight: bold; color: #17a2b8; white-space: nowrap; margin-left: auto; }
+.order-tooltip .tooltip-note { margin: 0.4rem 0 0; font-size: 0.8rem; color: #6c757d; font-style: italic; padding-top: 0.3rem; border-top: 1px solid #f0f0f0; }

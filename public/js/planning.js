@@ -16,6 +16,13 @@ document.addEventListener('DOMContentLoaded', () => {
     let autoRefreshInterval = null;
     let currentView = 'planning';
 
+    // --- TOOLTIP ---
+    const orderTooltip = document.getElementById('order-tooltip');
+    let tooltipTimeout = null;
+    const tooltipCache = {};
+    const mousePos = { x: 0, y: 0 };
+    document.addEventListener('mousemove', e => { mousePos.x = e.clientX; mousePos.y = e.clientY; });
+
     // --- INICIALIZAÇÃO ---
     function initialize() {
         const today = new Date();
@@ -193,6 +200,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const card = document.createElement('div');
         card.className = 'order-card';
         card.dataset.orderId = order.order_id;
+        card.dataset.customerName = order.customer_name;
         card.dataset.orderValue = order.total_amount;
         card.dataset.pickupDatetime = order.pickup_datetime;
         card.dataset.plannedWashDatetime = order.planned_wash_datetime;
@@ -218,6 +226,9 @@ document.addEventListener('DOMContentLoaded', () => {
         card.innerHTML = cardHTML;
         
         card.addEventListener('dragstart', handleDragStart);
+        card.addEventListener('mouseenter', showTooltip);
+        card.addEventListener('mousemove', positionTooltip);
+        card.addEventListener('mouseleave', hideTooltip);
         card.querySelector('.cancel-schedule-btn')?.addEventListener('click', handleCancelSchedule);
         card.querySelectorAll('.status-circle').forEach(circle => circle.addEventListener('click', handleStatusClick));
         card.querySelector('.editable-time')?.addEventListener('click', handleEditableTimeClick);
@@ -404,6 +415,55 @@ document.addEventListener('DOMContentLoaded', () => {
             if (event.key === 'Enter') input.blur();
             if (event.key === 'Escape') { input.value = originalTime; input.blur(); }
         });
+    }
+
+    // --- TOOLTIP DE DETALHES DO PEDIDO ---
+    async function showTooltip(e) {
+        const card = e.currentTarget;
+        const orderId = card.dataset.orderId;
+        clearTimeout(tooltipTimeout);
+        tooltipTimeout = setTimeout(async () => {
+            let data = tooltipCache[orderId];
+            if (!data) {
+                try {
+                    const res = await fetch(`/api/v1/orders/${orderId}`);
+                    if (!res.ok) return;
+                    data = await res.json();
+                    tooltipCache[orderId] = data;
+                } catch { return; }
+            }
+            const itemsHTML = data.items && data.items.length > 0
+                ? data.items.map(item => `<li><span class="tooltip-item-name">${item.product_name}</span><span class="tooltip-item-qty">${item.quantity} ${item.unit_of_measure}</span><span class="tooltip-item-price">R$ ${formatCurrency(item.total_price)}</span></li>`).join('')
+                : '<li style="color:#6c757d">Nenhum item</li>';
+            const notesHTML = [
+                data.customer_notes ? `<p class="tooltip-note"><strong>Cliente:</strong> ${data.customer_notes}</p>` : '',
+                data.internal_notes ? `<p class="tooltip-note"><strong>Interno:</strong> ${data.internal_notes}</p>` : ''
+            ].join('');
+            const customerName = card.dataset.customerName || '';
+            orderTooltip.innerHTML = `<div class="tooltip-header"><span class="tooltip-customer">${customerName}</span><span class="tooltip-order-id">${orderId}</span></div><ul class="tooltip-items">${itemsHTML}</ul>${notesHTML}`;
+            orderTooltip.classList.remove('hidden');
+            applyTooltipPosition(mousePos.x, mousePos.y);
+        }, 350);
+    }
+
+    function positionTooltip(e) {
+        if (orderTooltip.classList.contains('hidden')) return;
+        applyTooltipPosition(e.clientX, e.clientY);
+    }
+
+    function applyTooltipPosition(x, y) {
+        const margin = 14;
+        const w = orderTooltip.offsetWidth || 300;
+        const h = orderTooltip.offsetHeight || 200;
+        const left = (x + margin + w > window.innerWidth) ? x - w - margin : x + margin;
+        const top = Math.min(y + margin, window.innerHeight - h - margin);
+        orderTooltip.style.left = `${left}px`;
+        orderTooltip.style.top = `${top}px`;
+    }
+
+    function hideTooltip() {
+        clearTimeout(tooltipTimeout);
+        orderTooltip.classList.add('hidden');
     }
 
     // --- FUNÇÕES UTILITÁRIAS ---
