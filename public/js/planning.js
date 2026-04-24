@@ -23,6 +23,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const mousePos = { x: 0, y: 0 };
     document.addEventListener('mousemove', e => { mousePos.x = e.clientX; mousePos.y = e.clientY; });
 
+    // --- CARD DE TOTAIS DO DIA ---
+    const daySummaryCard = document.getElementById('day-summary-card');
+    let daySummaryHideTimeout = null;
+
     // --- INICIALIZAÇÃO ---
     function initialize() {
         const today = new Date();
@@ -42,6 +46,13 @@ document.addEventListener('DOMContentLoaded', () => {
         toggleViewBtn.addEventListener('click', toggleView);
         filterButton.addEventListener('click', updateView);
         toggleVisibilityButton.addEventListener('click', toggleValuesVisibility);
+
+        document.querySelectorAll('#daily-view-container .task-column h3').forEach(h3 => {
+            h3.addEventListener('mouseenter', showDaySummary);
+            h3.addEventListener('mouseleave', hideDaySummaryDelayed);
+        });
+        daySummaryCard.addEventListener('mouseenter', () => clearTimeout(daySummaryHideTimeout));
+        daySummaryCard.addEventListener('mouseleave', hideDaySummaryDelayed);
     }
     
     // --- LÓGICA DE TROCA DE VISÃO E ATUALIZAÇÃO ---
@@ -136,10 +147,14 @@ document.addEventListener('DOMContentLoaded', () => {
             <div class="day-header">
                 <h3 class="day-title">${date.toLocaleString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' })}</h3>
                 ${detailsHTML}
+                <div class="items-summary" data-items-container="true"></div>
             </div>
             <div class="orders-container" data-date-iso="${dateStr}" data-task-type="${taskType}"></div>
         `;
         addDropListeners(dayColumn.querySelector('.orders-container'));
+        const dayHeader = dayColumn.querySelector('.day-header');
+        dayHeader.addEventListener('mouseenter', showDaySummary);
+        dayHeader.addEventListener('mouseleave', hideDaySummaryDelayed);
         return dayColumn;
     }
 
@@ -194,6 +209,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         document.querySelectorAll('.orders-container').forEach(sortCardsInColumn);
         updateAllColumnTotals();
+        updateAllItemTotals();
     }
     
     function createOrderCard(order, isScheduled = false, taskType = null) {
@@ -417,6 +433,35 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // --- CARD DE TOTAIS DO DIA ---
+    function showDaySummary(e) {
+        clearTimeout(daySummaryHideTimeout);
+        const trigger = e.currentTarget;
+        const column = trigger.closest('.day-column, .task-column');
+        if (!column) return;
+
+        const totalEl = column.querySelector('[data-total-container], .column-total');
+        const itemsEl = column.querySelector('[data-items-container]');
+        const totalText = totalEl ? totalEl.textContent.trim() : '';
+        const itemsHTML = itemsEl ? itemsEl.innerHTML : '';
+        if (!totalText && !itemsHTML) return;
+
+        daySummaryCard.innerHTML =
+            (totalText ? `<div class="day-card-total">${totalText}</div>` : '') +
+            (itemsHTML ? `<div class="day-card-items">${itemsHTML}</div>` : '');
+
+        const rect = trigger.getBoundingClientRect();
+        const cardW = 300;
+        const left = Math.min(rect.left, window.innerWidth - cardW - 8);
+        daySummaryCard.style.top = `${rect.bottom + 6}px`;
+        daySummaryCard.style.left = `${left}px`;
+        daySummaryCard.classList.remove('hidden');
+    }
+
+    function hideDaySummaryDelayed() {
+        daySummaryHideTimeout = setTimeout(() => daySummaryCard.classList.add('hidden'), 150);
+    }
+
     // --- TOOLTIP DE DETALHES DO PEDIDO ---
     async function showTooltip(e) {
         const card = e.currentTarget;
@@ -484,6 +529,37 @@ document.addEventListener('DOMContentLoaded', () => {
                 valueTextElement.textContent = `R$ ${formatCurrency(totalValue)}`;
             }
         });
+    }
+
+    function updateAllItemTotals() {
+        const itemsByOrder = {};
+        allOrdersData.forEach(order => { itemsByOrder[order.order_id] = order.items || []; });
+
+        document.querySelectorAll('.orders-container').forEach(container => {
+            const column = container.closest('.day-column, .task-column');
+            if (!column) return;
+            const itemsContainer = column.querySelector('[data-items-container]');
+            if (!itemsContainer) return;
+
+            const totals = {};
+            container.querySelectorAll('.order-card').forEach(card => {
+                (itemsByOrder[card.dataset.orderId] || []).forEach(({ product_name, quantity, unit_of_measure, total_price }) => {
+                    if (!totals[product_name]) totals[product_name] = { quantity: 0, unit_of_measure, total_value: 0 };
+                    totals[product_name].quantity += quantity;
+                    totals[product_name].total_value += total_price || 0;
+                });
+            });
+
+            const entries = Object.entries(totals).sort((a, b) => b[1].total_value - a[1].total_value);
+            itemsContainer.innerHTML = entries.length === 0 ? '' :
+                entries.map(([name, { quantity, unit_of_measure }]) =>
+                    `<span class="item-chip">${name}: <strong>${formatQuantity(quantity)} ${unit_of_measure}</strong></span>`
+                ).join('');
+        });
+    }
+
+    function formatQuantity(q) {
+        return q % 1 === 0 ? String(q) : q.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
     }
 
     function formatCurrency(amountInCents) {

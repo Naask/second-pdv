@@ -82,6 +82,18 @@ main { padding: 1rem; }
 main.values-hidden .financial-info { display: none; }
 .time-input { font-size: 0.9rem; padding: 2px; border: 1px solid #007bff; border-radius: 4px; width: 70px; }
 
+/* --- RESUMO DE ITENS POR COLUNA (oculto — mostrado no card de hover) --- */
+.day-financials, .day-scheduled-financials, .column-total, .items-summary { display: none; }
+.item-chip { font-size: 0.75rem; padding: 0.15rem 0.5rem; border-radius: 10px; white-space: nowrap; background: #e9ecef; color: #343a40; }
+
+/* --- CARD DE TOTAIS DO DIA --- */
+#planning-view-container .day-header { cursor: help; transition: background-color 0.15s; }
+#planning-view-container .day-header:hover { background-color: #2c3036; }
+#daily-view-container .task-column h3 { cursor: help; }
+.day-summary-card { position: fixed; z-index: 999; background: white; border-radius: 8px; padding: 0.75rem; box-shadow: 0 4px 16px rgba(0,0,0,0.15); min-width: 180px; max-width: 300px; pointer-events: auto; font-size: 0.85rem; border-top: 3px solid #343a40; }
+.day-card-total { font-weight: bold; color: #343a40; font-size: 0.95rem; padding-bottom: 0.4rem; border-bottom: 1px solid #e9ecef; margin-bottom: 0.5rem; }
+.day-card-items { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+
 /* --- TOOLTIP DE DETALHES DO PEDIDO --- */
 .order-tooltip { position: fixed; z-index: 1000; background: white; border-radius: 8px; padding: 0.75rem; box-shadow: 0 4px 16px rgba(0,0,0,0.2); width: 300px; pointer-events: none; font-size: 0.85rem; border-top: 3px solid #563d7c; }
 .order-tooltip .tooltip-header { display: flex; flex-direction: column; margin-bottom: 0.5rem; padding-bottom: 0.4rem; border-bottom: 1px solid #e9ecef; gap: 0.1rem; }

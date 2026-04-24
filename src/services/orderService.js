@@ -124,7 +124,25 @@ function getOrdersForDateRange(startDate, endDate) {
             date(o.planned_wash_datetime) BETWEEN date(?) AND date(?) OR
             date(o.planned_iron_datetime) BETWEEN date(?) AND date(?)
     `;
-    return db.prepare(sql).all(startDate, endDate, startDate, endDate, startDate, endDate);
+    const orders = db.prepare(sql).all(startDate, endDate, startDate, endDate, startDate, endDate);
+    if (orders.length === 0) return orders;
+
+    const placeholders = orders.map(() => '?').join(',');
+    const itemRows = db.prepare(`
+        SELECT oi.order_id, p.name AS product_name, p.unit_of_measure, SUM(oi.quantity) AS quantity, SUM(oi.total_price) AS total_price
+        FROM order_items oi
+        JOIN products p ON oi.product_id = p.product_id
+        WHERE oi.order_id IN (${placeholders})
+        GROUP BY oi.order_id, p.product_id
+    `).all(...orders.map(o => o.order_id));
+
+    const itemsByOrder = {};
+    itemRows.forEach(row => {
+        if (!itemsByOrder[row.order_id]) itemsByOrder[row.order_id] = [];
+        itemsByOrder[row.order_id].push(row);
+    });
+
+    return orders.map(order => ({ ...order, items: itemsByOrder[order.order_id] || [] }));
 }
 
 
